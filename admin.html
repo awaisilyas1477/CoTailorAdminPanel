@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard</title>
+  <link rel="stylesheet" href="css/admin.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const supabaseUrl = "https://grksptxhbdlbdrlabaew.supabase.co";
+    const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdya3NwdHhoYmRsYmRybGFiYWV3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjcyOTI2MDgsImV4cCI6MjA4Mjg2ODYwOH0.TpiilrTDb4ZNbETvl0h4E_LFHZGpcx91_6Nx_dDPbew";
+    window.supabase = supabase.createClient(supabaseUrl, supabaseKey);
+  </script>
+</head>
+<body>
+  <div id="sidebar"></div>
+  
+  <div id="main">
+    <!-- Users Section -->
+    <div id="usersSection" class="section active">
+      <div class="section-header">
+        <h1>User Management</h1>
+        <button id="addUserBtn" class="btn-primary">+ Add User</button>
+      </div>
+      <div id="usersContainer" class="container-grid"></div>
+    </div>
+
+    <!-- Products Section -->
+    <div id="productsSection" class="section">
+      <div class="section-header">
+        <h1>Product Management</h1>
+        <div style="display: flex; gap: 10px;">
+          <button id="addProductBtn" class="btn-primary">+ Add Product</button>
+          <button id="manageBrandsBtn" class="btn-secondary">🏷️ Manage Brands</button>
+          <button id="manageSizesBtn" class="btn-secondary">📏 Manage Sizes</button>
+          <button id="manageColorsBtn" class="btn-secondary">🎨 Manage Colors</button>
+        </div>
+      </div>
+      <div id="productsContainer" class="container-grid"></div>
+    </div>
+
+    <!-- Orders Section -->
+    <div id="ordersSection" class="section">
+      <div class="section-header">
+        <h1>Orders Management</h1>
+        <div style="display: flex; gap: 10px;">
+          <button id="addOrderBtn" class="btn-primary">+ Add Order</button>
+          <select id="orderFilter" style="padding: 8px 12px; border-radius: 6px; border: 2px solid #e0e6ed;">
+            <option value="all">All Orders</option>
+            <option value="user">User Orders</option>
+            <option value="guest">Guest Orders</option>
+          </select>
+        </div>
+      </div>
+      <div id="ordersContainer" class="container-grid"></div>
+    </div>
+
+    <!-- Reviews Section -->
+    <div id="reviewsSection" class="section">
+      <div class="section-header">
+        <h1>Reviews Management</h1>
+        <div style="display: flex; gap: 10px;">
+          <button id="addProductReviewBtn" class="btn-primary">+ Add Product Review</button>
+          <button id="addWebsiteReviewBtn" class="btn-primary">+ Add Website Review</button>
+        </div>
+      </div>
+      <div style="margin-bottom: 20px;">
+        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+          <button id="showProductReviewsBtn" class="btn-secondary" style="background: #3498db;">Product Reviews</button>
+          <button id="showWebsiteReviewsBtn" class="btn-secondary" style="background: #9b59b6;">Website Reviews</button>
+        </div>
+      </div>
+      
+      <!-- Reviews Statistics -->
+      <div id="reviewsStatsContainer" style="margin-bottom: 30px;"></div>
+      
+      <div id="reviewsContainer" class="container-grid"></div>
+    </div>
+
+    <!-- Saved Addresses Section -->
+    <div id="addressesSection" class="section">
+      <div class="section-header">
+        <h1>Saved Addresses Management</h1>
+        <div style="display: flex; gap: 10px;">
+          <button id="addAddressBtn" class="btn-primary">+ Add Address</button>
+          <select id="addressFilter" style="padding: 8px 12px; border-radius: 6px; border: 2px solid #e0e6ed;">
+            <option value="all">All Addresses</option>
+            <option value="default">Default Addresses Only</option>
+          </select>
+        </div>
+      </div>
+      <div id="addressesContainer" class="container-grid"></div>
+    </div>
+
+    <!-- Cart Management Section -->
+    <div id="cartSection" class="section">
+      <div class="section-header">
+        <h1>Cart Management</h1>
+        <div style="display: flex; gap: 10px;">
+          <button id="addCartItemBtn" class="btn-primary">+ Add Cart Item</button>
+          <select id="cartFilter" style="padding: 8px 12px; border-radius: 6px; border: 2px solid #e0e6ed;">
+            <option value="all">All Carts</option>
+            <option value="user">By User</option>
+          </select>
+        </div>
+      </div>
+      <div id="cartContainer" class="container-grid"></div>
+    </div>
+  </div>
+
+  <!-- User Modal -->
+  <div id="userModal" class="modal">
+    <div class="modal-content">
+      <span class="close">&times;</span>
+      <h2 id="userModalTitle">Add User</h2>
+      <form id="userForm">
+        <div class="order-section" style="margin-bottom: 16px;">
+          <h4 style="margin: 0 0 12px 0; font-size: 14px; color: #555;">Account Information</h4>
+          <input type="email" name="email" placeholder="Email" required />
+          <div style="position: relative;">
+            <input type="password" name="password" placeholder="Password" id="userPassword" style="padding-right: 45px;" />
+            <button type="button" id="togglePasswordBtn" onclick="togglePasswordVisibility()" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 18px; color: #7f8c8d; padding: 5px; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; transition: color 0.2s; z-index: 10;" onmouseover="this.style.color='#3498db'" onmouseout="this.style.color='#7f8c8d'" title="Show password">👁️</button>
+          </div>
+        </div>
+        
+        <div class="order-section" style="margin-bottom: 16px;">
+          <h4 style="margin: 0 0 12px 0; font-size: 14px; color: #555;">Profile Information</h4>
+          <input type="text" name="full_name" placeholder="Full Name" />
+          <input type="text" name="phone_number" placeholder="Phone Number" />
+          <input type="text" name="avatar_url" placeholder="Avatar URL" />
+        </div>
+        
+        <div class="order-section" style="margin-bottom: 16px;">
+          <h4 style="margin: 0 0 12px 0; font-size: 14px; color: #555;">Additional Information</h4>
+          <div class="form-row">
+            <input type="date" name="date_of_birth" placeholder="Date of Birth" />
+            <select name="gender">
+              <option value="">Select Gender</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="other">Other</option>
+              <option value="prefer_not_to_say">Prefer Not to Say</option>
+            </select>
+          </div>
+          <select name="preferred_language">
+            <option value="en">English</option>
+            <option value="ur">Urdu</option>
+            <option value="hi">Hindi</option>
+          </select>
+        </div>
+        
+        <div class="order-section" style="margin-bottom: 16px;">
+          <h4 style="margin: 0 0 12px 0; font-size: 14px; color: #555;">Notification Preferences</h4>
+          <div class="form-checkbox-group">
+            <label class="form-checkbox">
+              <input type="checkbox" name="email_notifications" checked />
+              Email Notifications
+            </label>
+            <label class="form-checkbox">
+              <input type="checkbox" name="sms_notifications" />
+              SMS Notifications
+            </label>
+          </div>
+        </div>
+        
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Save</button>
+          <button type="button" class="btn-secondary" onclick="closeUserModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Product Modal -->
+  <div id="productModal" class="modal">
+    <div class="modal-content modal-large" style="max-width: 1000px; max-height: 90vh; overflow-y: auto;">
+      <span class="close">&times;</span>
+      <h2 id="productModalTitle">Add Product</h2>
+      <div style="display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #e0e6ed; padding-bottom: 10px;">
+        <button type="button" id="productBasicTab" class="btn-secondary active" onclick="switchProductTab('basic')" style="background: #3498db; color: white;">Basic Info</button>
+        <button type="button" id="productVariantsTab" class="btn-secondary" onclick="switchProductTab('variants')" style="background: #95a5a6;">Variants</button>
+      </div>
+      <form id="productForm">
+        <div class="form-row">
+          <input type="text" name="name" placeholder="Product Name" required />
+          <select name="brand_id" id="productBrandSelect">
+            <option value="">No Brand (Optional)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <input type="number" name="price" placeholder="Original Price (Rs)" step="0.01" required />
+          <input type="number" name="discount_percent" placeholder="Discount % (0-100)" min="0" max="100" step="0.01" value="0" />
+        </div>
+        <div class="form-row">
+          <input type="number" name="stock" placeholder="Stock Quantity" min="0" value="0" />
+          <input type="text" name="size" placeholder="Sizes (comma separated, e.g., S,M,L)" />
+        </div>
+        <textarea name="description" placeholder="Product Description" rows="3"></textarea>
+        <input type="text" name="preview" placeholder="Preview Image URL (Main Image)" />
+        <input type="text" name="photos" placeholder="Additional Photo URLs (comma separated)" />
+        <input type="text" name="image_url" placeholder="Image URL (Alternative)" />
+        <div class="form-checkbox">
+        <label>
+          <input type="checkbox" name="isaccessory" />
+          Is Accessory
+        </label>
+        </div>
+        
+        <div class="order-section" style="margin: 16px 0; padding: 16px;">
+          <h4 style="margin: 0 0 12px 0; font-size: 14px; color: #555;">Product Badges</h4>
+          <div class="form-checkbox-group">
+            <label class="form-checkbox">
+              <input type="checkbox" name="hot_sale" />
+              Hot Sale
+            </label>
+            <label class="form-checkbox">
+              <input type="checkbox" name="new_arrival" />
+              New Arrival
+            </label>
+            <label class="form-checkbox">
+              <input type="checkbox" name="best_seller" />
+              Best Seller
+            </label>
+          </div>
+        </div>
+
+        <div class="order-section" style="margin: 16px 0; padding: 16px; background: #e8f5e9;">
+          <h4 style="margin: 0 0 12px 0; font-size: 14px; color: #555;">Analytics (Auto-calculated)</h4>
+          <div id="productAnalytics" style="color: #666; font-size: 13px;">
+            <p>Views, Purchases, and Strike Rate are automatically tracked.</p>
+            <p>Final Price is calculated as: Price - (Price × Discount%)</p>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Save Product</button>
+          <button type="button" class="btn-secondary" onclick="closeProductModal()">Cancel</button>
+        </div>
+      </form>
+      
+      <!-- Product Variants Section -->
+      <div id="productVariantsSection" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+          <h3>Product Variants</h3>
+          <button type="button" id="addVariantBtn" class="btn-primary">+ Add Variant</button>
+        </div>
+        <div id="productVariantsList" style="margin-bottom: 20px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order Modal -->
+  <div id="orderModal" class="modal">
+    <div class="modal-content modal-large" style="max-width: 900px; max-height: 90vh; overflow-y: auto;">
+      <span class="close">&times;</span>
+      <h2 id="orderModalTitle">Order Details</h2>
+      <form id="orderForm">
+        <div class="order-sections">
+          <div class="order-section">
+            <h3>Order Information</h3>
+            <select name="user_id" id="orderUserSelect" style="width: 100%; margin-bottom: 16px;">
+              <option value="">Guest Checkout (No User)</option>
+            </select>
+            <div class="form-row">
+              <input type="number" name="total_items" placeholder="Total Items" required />
+              <input type="number" name="subtotal" placeholder="Subtotal (Rs)" step="0.01" required />
+            </div>
+            <div class="form-row">
+              <input type="number" name="delivery_charges" placeholder="Delivery Charges (Rs)" step="0.01" value="200" required />
+              <input type="number" name="total_amount" placeholder="Total Amount (Rs)" step="0.01" required />
+            </div>
+            <div class="form-row">
+              <select name="payment_method" required>
+                <option value="Cash on Delivery">Cash on Delivery</option>
+                <option value="Credit Card">Credit Card</option>
+                <option value="Debit Card">Debit Card</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Online Payment">Online Payment</option>
+              </select>
+              <select name="order_status" required>
+                <option value="pending">Pending</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="processing">Processing</option>
+                <option value="shipped">Shipped</option>
+                <option value="delivered">Delivered</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <input type="text" name="estimated_delivery" placeholder="Estimated Delivery" value="3 to 5 business days" />
+          </div>
+
+          <div class="order-section">
+            <h3>Delivery Information</h3>
+            <div class="form-row">
+              <input type="text" name="full_name" placeholder="Full Name" required />
+              <input type="text" name="phone_number" placeholder="Phone Number" required />
+            </div>
+            <input type="email" name="email" placeholder="Email" />
+            <textarea name="delivery_address" placeholder="Delivery Address" rows="3" required></textarea>
+            <div class="form-row">
+              <input type="text" name="city" placeholder="City" required />
+              <input type="text" name="postal_code" placeholder="Postal Code" />
+            </div>
+            <input type="text" name="province" placeholder="Province" required />
+          </div>
+        </div>
+
+        <div id="orderItemsSection" class="order-section">
+          <h3>Order Items</h3>
+          <div id="orderItemsList"></div>
+          <button type="button" class="btn-secondary" onclick="addOrderItem()" style="margin-top: 10px;">+ Add Item</button>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Save Order</button>
+          <button type="button" class="btn-secondary" onclick="closeOrderModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Order View Modal (Read-only detailed view) -->
+  <div id="orderViewModal" class="modal">
+    <div class="modal-content modal-large" style="max-width: 900px; max-height: 90vh; overflow-y: auto;">
+      <span class="close">&times;</span>
+      <h2>Order Details</h2>
+      <div id="orderViewContent"></div>
+      <div class="form-actions" style="margin-top: 20px;">
+        <button type="button" class="btn-secondary" onclick="closeOrderViewModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Product Review Modal -->
+  <div id="productReviewModal" class="modal">
+    <div class="modal-content modal-large">
+      <span class="close">&times;</span>
+      <h2 id="productReviewModalTitle">Add Product Review</h2>
+      <form id="productReviewForm">
+        <select name="product_id" id="productSelect" required>
+          <option value="">Select Product</option>
+        </select>
+        <input type="text" name="user_name" placeholder="User Name" required />
+        <div class="form-row">
+          <label style="width: 100%;">Rating (1-5):</label>
+          <select name="rating" required style="width: 100%;">
+            <option value="5">5 ⭐⭐⭐⭐⭐</option>
+            <option value="4">4 ⭐⭐⭐⭐</option>
+            <option value="3">3 ⭐⭐⭐</option>
+            <option value="2">2 ⭐⭐</option>
+            <option value="1">1 ⭐</option>
+          </select>
+        </div>
+        <textarea name="review_text" placeholder="Review Text (10-1000 characters)" rows="5" required minlength="10" maxlength="1000"></textarea>
+        <div class="form-checkbox">
+          <label>
+            <input type="checkbox" name="is_verified_purchase" />
+            Verified Purchase
+          </label>
+        </div>
+        <input type="number" name="helpful_count" placeholder="Helpful Count" min="0" value="0" />
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Save</button>
+          <button type="button" class="btn-secondary" onclick="closeProductReviewModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Website Review Modal -->
+  <div id="websiteReviewModal" class="modal">
+    <div class="modal-content modal-large">
+      <span class="close">&times;</span>
+      <h2 id="websiteReviewModalTitle">Add Website Review</h2>
+      <form id="websiteReviewForm">
+        <input type="text" name="user_name" placeholder="User Name" required />
+        <div class="form-row">
+          <label style="width: 100%;">Rating (1-5):</label>
+          <select name="rating" required style="width: 100%;">
+            <option value="5">5 ⭐⭐⭐⭐⭐</option>
+            <option value="4">4 ⭐⭐⭐⭐</option>
+            <option value="3">3 ⭐⭐⭐</option>
+            <option value="2">2 ⭐⭐</option>
+            <option value="1">1 ⭐</option>
+          </select>
+        </div>
+        <textarea name="review_text" placeholder="Review Text (10-1000 characters)" rows="5" required minlength="10" maxlength="1000"></textarea>
+        <div class="form-checkbox">
+          <label>
+            <input type="checkbox" name="is_featured" />
+            Featured Review
+          </label>
+        </div>
+        <input type="number" name="helpful_count" placeholder="Helpful Count" min="0" value="0" />
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Save</button>
+          <button type="button" class="btn-secondary" onclick="closeWebsiteReviewModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Saved Address Modal -->
+  <div id="addressModal" class="modal">
+    <div class="modal-content">
+      <span class="close">&times;</span>
+      <h2 id="addressModalTitle">Add Address</h2>
+      <form id="addressForm">
+        <select name="user_id" id="addressUserSelect" required>
+          <option value="">Select User</option>
+        </select>
+        <input type="text" name="address_label" placeholder="Address Label (e.g., Home, Work)" required />
+        <input type="text" name="full_name" placeholder="Full Name" required />
+        <input type="text" name="phone_number" placeholder="Phone Number" required />
+        <input type="email" name="email" placeholder="Email (Optional)" />
+        <textarea name="delivery_address" placeholder="Delivery Address" rows="3" required></textarea>
+        <div class="form-row">
+          <input type="text" name="city" placeholder="City" required />
+          <input type="text" name="province" placeholder="Province" required />
+        </div>
+        <input type="text" name="postal_code" placeholder="Postal Code (Optional)" />
+        <label class="form-checkbox" style="margin: 12px 0;">
+          <input type="checkbox" name="is_default" />
+          Set as Default Address
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Save</button>
+          <button type="button" class="btn-secondary" onclick="closeAddressModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Cart Modal -->
+  <div id="cartModal" class="modal">
+    <div class="modal-content">
+      <span class="close">&times;</span>
+      <h2 id="cartModalTitle">Add Cart Item</h2>
+      <form id="cartForm">
+        <select name="user_id" id="cartUserSelect" required>
+          <option value="">Select User</option>
+        </select>
+        <select name="product_id" id="cartProductSelect" required>
+          <option value="">Select Product</option>
+        </select>
+        <input type="number" name="quantity" placeholder="Quantity" min="1" required value="1" />
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Save</button>
+          <button type="button" class="btn-secondary" onclick="closeCartModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Brand Modal -->
+  <div id="brandModal" class="modal">
+    <div class="modal-content modal-large" style="max-width: 800px;">
+      <span class="close">&times;</span>
+      <h2 id="brandModalTitle">Manage Brands</h2>
+      <div style="display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #e0e6ed; padding-bottom: 10px;">
+        <button type="button" id="brandListTab" class="btn-secondary active" onclick="switchBrandTab('list')" style="background: #3498db; color: white;">Brands List</button>
+        <button type="button" id="brandAddTab" class="btn-secondary" onclick="switchBrandTab('add')" style="background: #95a5a6;">Add Brand</button>
+      </div>
+      <div id="brandListSection"></div>
+      <form id="brandForm" style="display: none;">
+        <input type="text" name="name" placeholder="Brand Name" required />
+        <input type="text" name="slug" placeholder="Slug (URL-friendly, optional)" />
+        <textarea name="description" placeholder="Description (optional)" rows="3"></textarea>
+        <input type="text" name="logo_url" placeholder="Logo URL (optional)" />
+        <label class="form-checkbox" style="margin: 12px 0;">
+          <input type="checkbox" name="is_active" checked />
+          Active
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Save</button>
+          <button type="button" class="btn-secondary" onclick="closeBrandModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Size Modal -->
+  <div id="sizeModal" class="modal">
+    <div class="modal-content modal-large" style="max-width: 800px;">
+      <span class="close">&times;</span>
+      <h2 id="sizeModalTitle">Manage Sizes</h2>
+      <div style="display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #e0e6ed; padding-bottom: 10px;">
+        <button type="button" id="sizeListTab" class="btn-secondary active" onclick="switchSizeTab('list')" style="background: #3498db; color: white;">Sizes List</button>
+        <button type="button" id="sizeAddTab" class="btn-secondary" onclick="switchSizeTab('add')" style="background: #95a5a6;">Add Size</button>
+      </div>
+      <div id="sizeListSection"></div>
+      <form id="sizeForm" style="display: none;">
+        <input type="text" name="name" placeholder="Size Name (e.g., XL, 10, 11)" required />
+        <input type="text" name="display_name" placeholder="Display Name (e.g., Extra Large)" />
+        <select name="size_type" required>
+          <option value="text">Text</option>
+          <option value="numeric">Numeric</option>
+        </select>
+        <input type="number" name="sort_order" placeholder="Sort Order" min="0" value="0" />
+        <label class="form-checkbox" style="margin: 12px 0;">
+          <input type="checkbox" name="is_active" checked />
+          Active
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Save</button>
+          <button type="button" class="btn-secondary" onclick="closeSizeModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Color Modal -->
+  <div id="colorModal" class="modal">
+    <div class="modal-content modal-large" style="max-width: 800px;">
+      <span class="close">&times;</span>
+      <h2 id="colorModalTitle">Manage Colors</h2>
+      <div style="display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #e0e6ed; padding-bottom: 10px;">
+        <button type="button" id="colorListTab" class="btn-secondary active" onclick="switchColorTab('list')" style="background: #3498db; color: white;">Colors List</button>
+        <button type="button" id="colorAddTab" class="btn-secondary" onclick="switchColorTab('add')" style="background: #95a5a6;">Add Color</button>
+      </div>
+      <div id="colorListSection"></div>
+      <form id="colorForm" style="display: none;">
+        <input type="text" name="name" placeholder="Color Name (e.g., Red, Navy Blue)" required />
+        <input type="text" name="hex_code" placeholder="Hex Code (e.g., #FF0000)" maxlength="7" />
+        <input type="text" name="rgb_code" placeholder="RGB Code (e.g., rgb(255,0,0))" />
+        <input type="text" name="image_url" placeholder="Color Swatch Image URL (optional)" />
+        <label class="form-checkbox" style="margin: 12px 0;">
+          <input type="checkbox" name="is_active" checked />
+          Active
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Save</button>
+          <button type="button" class="btn-secondary" onclick="closeColorModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Product Variant Modal -->
+  <div id="variantModal" class="modal">
+    <div class="modal-content modal-large">
+      <span class="close">&times;</span>
+      <h2 id="variantModalTitle">Add Product Variant</h2>
+      <form id="variantForm">
+        <input type="hidden" name="product_id" id="variantProductSelect" />
+        <div class="form-row">
+          <select name="size_id" id="variantSizeSelect">
+            <option value="">No Size (Optional)</option>
+          </select>
+          <select name="color_id" id="variantColorSelect">
+            <option value="">No Color (Optional)</option>
+          </select>
+        </div>
+        <input type="text" name="sku" placeholder="SKU (auto-generated if empty)" />
+        <div class="form-row">
+          <input type="number" name="stock" placeholder="Stock Quantity" min="0" value="0" />
+          <input type="number" name="price" placeholder="Variant Price (optional, overrides product price)" step="0.01" />
+        </div>
+        <div class="form-row">
+          <input type="number" name="discount_percent" placeholder="Discount % (0-100)" min="0" max="100" step="0.01" value="0" />
+          <input type="text" name="image_url" placeholder="Variant Image URL (optional)" />
+        </div>
+        <div class="form-checkbox-group">
+          <label class="form-checkbox">
+            <input type="checkbox" name="is_default" />
+            Default Variant
+          </label>
+          <label class="form-checkbox">
+            <input type="checkbox" name="is_active" checked />
+            Active
+          </label>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Save</button>
+          <button type="button" class="btn-secondary" onclick="closeVariantModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/admin.js"></script>
+</body>
+</html>
